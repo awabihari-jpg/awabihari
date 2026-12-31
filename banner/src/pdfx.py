@@ -3,6 +3,11 @@ import io, math, datetime, uuid, numpy as np, pikepdf
 from pikepdf import Name, Dictionary, Array, Stream, String
 from PIL import Image, ImageCms
 BL=.25
+def tac(c,lim=288):
+    """cap total ink of a CMYK image: scale C, M, Y down where the sum is above lim %"""
+    import numpy as np; a=np.array(c); m=a.sum(2,dtype=np.uint16)>lim*2.55
+    if m.any(): q=a[m].astype(np.float32); q[:,:3]*=((lim*2.55-q[:,3])/np.maximum(q[:,:3].sum(1),1))[:,None]; a[m]=q.astype(np.uint8); return Image.fromarray(a,'CMYK')
+    return c
 class Doc:
     def __init__(s,w,h,title,icc,cond,condname):
         s.w,s.h=w,h; s.pdf=pikepdf.new(); s.layers=[]; s.res=Dictionary(XObject=Dictionary(),Shading=Dictionary(),ExtGState=Dictionary(),Properties=Dictionary()); s.n=0
@@ -57,7 +62,7 @@ class Doc:
         if cmyk is not None:
             st=Stream(s.pdf,bytes(round(v*2.55) for v in cmyk)); st.Width=st.Height=1; 
         else:
-            c=ImageCms.applyTransform(im.convert('RGB'),s.tf); b=io.BytesIO(); c.save(b,'JPEG',quality=q,subsampling=0); st=Stream(s.pdf,b.getvalue()); st.Filter=Name.DCTDecode; st.Width,st.Height=im.size; st.Decode=[1,0]*4
+            c=tac(ImageCms.applyTransform(im.convert('RGB'),s.tf)); b=io.BytesIO(); c.save(b,'JPEG',quality=q,subsampling=0); st=Stream(s.pdf,b.getvalue()); st.Filter=Name.DCTDecode; st.Width,st.Height=im.size; st.Decode=[1,0]*4
         st.Type=Name.XObject; st.Subtype=Name.Image; st.ColorSpace=Name.DeviceCMYK; st.BitsPerComponent=8; st.Interpolate=False
         if sm is not None: st.SMask=s.pdf.make_indirect(sm)
         s.res.XObject['/'+n]=s.pdf.make_indirect(st); s.o('q')
