@@ -170,13 +170,10 @@ for i,(t,f_) in enumerate((('awabihari.com',PB),('awabihari@gmail.com',PB),('Mas
     T(t,f_,1.36,51.3,106.3+i*1.72,CREAM,'l',14.2,sh=.04)
 d.stroke(poly([(50.5,105.1),(50.5,111.7)],False),(6,24,72,0),.06)
 # ============ 12 QR
-d.layer('12 QR Placeholder (replace with official vector QR)')
+d.layer('12 QR Code - WhatsApp chat'); from qr import qr_path
 qx,qy,qs=66.75,104.2,7.95
 d.fill(rrect(qx-.3,qy-.3,qs+.6,qs+.6,.35),('lin',(qx,qy,qx+qs,qy+qs),GD)); d.fill(rect(qx,qy,qs,qs),WHITE)
-m=.9; L=1.5
-for a,b,e,g in ((0,0,1,1),(1,0,-1,1),(0,1,1,-1),(1,1,-1,-1)):
-    X0=qx+m+a*(qs-2*m); Y0=qy+m+b*(qs-2*m); d.stroke(poly([(X0+L*e,Y0),(X0,Y0),(X0,Y0+L*g)],False),(0,0,0,100),.12,cap=0,join=0)
-T('QR',PX,2.5,qx+qs/2,qy+4.3,(0,0,0,100),'c',sh=0); T('PLACE HERE',PB,.74,qx+qs/2,qy+5.45,(0,0,0,100),'c',sh=0)
+qp,qn,qu=qr_path(qx,qy,qs); d.fill(qp,(0,0,0,100)); print('QR modules',qn,'module in %.3f'%qu)
 # ============ 13 legal
 d.layer('13 Legal Strip'); d.fill(rect(-BL,114,W+2*BL,6+BL),CREAM); d.fill(rect(-BL,113.9,W+2*BL,.16),('lin',(0,0,W,0),GD))
 legal='For information only; not an agreement. Images are concept visuals. The flats are not ready yet; possession is within 36 months of booking. Price, rent, and all benefits are as per the written agreement. Rental is ₹10 per sq ft on 765 sq ft super built-up area, till possession, up to 36 months. Sizes are before plaster. CIN\u00a0U68200BR2025PTC079144.'

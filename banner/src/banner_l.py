@@ -150,13 +150,15 @@ handset(4.8,ky+4.5,2.55,BDK); T('Call or WhatsApp',PB,1.95,8.7,ky+2.35,WHITE,sh=
 T('+91 94587 81538',C75,em(C75,4.2),8.5,ky+7.45,gold=True,sh=.12,edge=.05,ref=1,ec=(100,90,30,50))
 d.fill(rect(50.6,ky+1.3,.09,kh-2.6),YEL)
 for i,(t,f_) in enumerate((('awabihari.com',PB),('awabihari@gmail.com',PB),('Masti Fatehpur,',PS),('Begusarai, Bihar',PS))): T(t,f_,1.62,52.0,ky+2.15+i*1.74,WHITE,maxw=18.4,sh=.04)
-bx_,bw_=72.4,34.6; d.fill(xf(rrect(bx_,ky+1.15,bw_,kh-2.3,1.0),lambda u,v:(u+.15,v+.28)),SH,.6); d.fill(rrect(bx_,ky+1.0,bw_,kh-2.0,1.0),('lin',(bx_,ky,bx_+bw_,ky+kh),GD)); d.fill(rrect(bx_+.24,ky+1.24,bw_-.48,kh-2.48,.82),('lin',(0,ky+1,0,ky+kh-1),[(0,(80,10,100,0)),(1,(92,34,100,26))]))
+bx_,bw_=72.0,30.6; d.fill(xf(rrect(bx_,ky+1.15,bw_,kh-2.3,1.0),lambda u,v:(u+.15,v+.28)),SH,.6); d.fill(rrect(bx_,ky+1.0,bw_,kh-2.0,1.0),('lin',(bx_,ky,bx_+bw_,ky+kh),GD)); d.fill(rrect(bx_+.24,ky+1.24,bw_-.48,kh-2.48,.82),('lin',(0,ky+1,0,ky+kh-1),[(0,(80,10,100,0)),(1,(92,34,100,26))]))
 T('Possession in 36 Months',PX,2.5,bx_+bw_/2,ky+3.65,WHITE,'c',bw_-2.6,sh=.07,shc=(95,45,100,60)); T('गृह प्रवेश 36 महीने में',D90,2.55,bx_+bw_/2,ky+6.2,'x','c',bw_-2.6,gold=True,sh=.07,shc=(95,45,100,60))
 # ============ 13 QR
-d.layer('13 QR Placeholder (replace with official vector QR)'); qs=7.2; qx,qy=118-.25-qs,ky+.6
-d.fill(rrect(qx-.25,qy-.25,qs+.5,qs+.5,.35),('lin',(qx,qy,qx+qs,qy+qs),GD)); d.fill(rect(qx,qy,qs,qs),WHITE); m=.9; L=1.5; K_=(0,0,0,100)
-for a,b,e,g_ in ((0,0,1,1),(1,0,-1,1),(0,1,1,-1),(1,1,-1,-1)): X0=qx+m+a*(qs-2*m); Y0=qy+m+b*(qs-2*m); d.stroke(poly([(X0+L*e,Y0),(X0,Y0),(X0,Y0+L*g_)],False),K_,.12,cap=0,join=0)
-T('QR',PX,2.4,qx+qs/2,qy+4.1,K_,'c',sh=0); T('PLACE HERE',PB,.72,qx+qs/2,qy+5.2,K_,'c',sh=0)
+d.layer('13 QR Code - WhatsApp chat'); from qr import qr_path; qs=7.9; qx,qy=118-.2-qs,ky+.25
+d.fill(rrect(qx-.2,qy-.05,qs+.4,qs+.1,.3),('lin',(qx,qy,qx+qs,qy+qs),GD)); d.fill(rect(qx,qy+.0,qs,qs),WHITE); K_=(0,0,0,100)
+qp,qn,qu=qr_path(qx,qy,qs); d.fill(qp,K_); print('QR modules',qn,'module in %.3f'%qu,'code in %.2f'%(qn*qu))
+lx=106.2
+T('SCAN',PX,1.75,lx,ky+2.75,WHITE,'c',5.8,sh=.05); T('FOR',PB,1.1,lx,ky+4.05,WHITE,'c',sh=.04); T('WhatsApp',PB,1.5,lx,ky+5.6,YLT,'c',6.0,sh=.04)
+d.fill(poly([(lx-2.2,ky+6.45),(lx+1.0,ky+6.45),(lx+1.0,ky+6.05),(lx+2.4,ky+6.75),(lx+1.0,ky+7.45),(lx+1.0,ky+7.05),(lx-2.2,ky+7.05)]),YEL)
 # ============ 14 legal
 d.layer('14 Legal Strip'); ly=ky+kh; LC=BDK; d.fill(rect(-BL,ly,W+2*BL,H-ly+BL),LC); d.fill(rect(-BL,ly-.05,W+2*BL,.1),('lin',(0,0,W,0),GD))
 legal='For information only; not an agreement. Images are concept visuals. The flats are not ready yet; possession is within 36 months of booking. Price, rent, and all benefits are as per the written agreement. Rental is ₹10 per sq ft on 765 sq ft super built-up area, till possession, up to 36 months. Sizes are before plaster. CIN\u00a0U68200BR2025PTC079144.'
