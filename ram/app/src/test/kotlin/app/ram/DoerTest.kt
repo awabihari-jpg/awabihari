@@ -3,6 +3,7 @@ package app.ram
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import app.ram.core.Brain
 import app.ram.core.Category
@@ -31,6 +32,13 @@ class DoerTest {
     private fun say(s: String, at: LocalDateTime = now) = ctx.ram.doer.run(Brain.understand(s, at), at)
 
     @Before fun fresh() { ctx.ram.prefs.name = "" }
+
+    /** ONNX Runtime ships a usage reporter that starts by itself. An update of the library must not bring it back. */
+    @Test fun nothingInsideReportsToAnyone() {
+        val p = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS)
+        assertEquals(emptyList(), p.providers.orEmpty().map { it.name }.filterNot { it.startsWith("androidx.") })
+        assertFalse(android.Manifest.permission.ACCESS_NETWORK_STATE in p.requestedPermissions.orEmpty())
+    }
 
     @Test fun moneyIsWrittenAndAnswered() {
         assertEquals("पेट्रोल, 500 रुपये खर्च। चाय, 200 रुपये खर्च।", say("पेट्रोल में 500 और चाय में 200 खर्च हुए"))

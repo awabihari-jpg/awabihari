@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity(), HomeActions, SetupActions {
             }
         }
         val mood by Status.mood.collectAsState()
-        val level by Status.level.collectAsState()
+        val level = Status.level.collectAsState()
         val you by Status.youSaid.collectAsState()
         val said by Status.ramSaid.collectAsState()
         val locked = remember(prefs) { ram.prefs.prints.size >= 3 }

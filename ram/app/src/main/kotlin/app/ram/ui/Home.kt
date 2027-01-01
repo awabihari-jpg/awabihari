@@ -31,7 +31,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,7 +69,8 @@ import java.time.YearMonth
 data class HomeState(
     val now: LocalDateTime,
     val mood: Mood = Mood.ASLEEP,
-    val level: Float = 0f,
+    /** Changes twenty times a second, so it travels unread to the one place that draws it. */
+    val level: State<Float> = mutableFloatStateOf(0f),
     val youSaid: String = "",
     val ramSaid: String = "",
     val locked: Boolean = false,
@@ -206,8 +209,8 @@ private fun Said(who: String, what: String) = Row(Modifier.padding(bottom = 4.dp
 
 /** Shows what the microphone hears, so it is plain that Ram is listening. */
 @Composable
-private fun Level(level: Float, modifier: Modifier) {
-    val v by animateFloatAsState(level, tween(140), label = "level")
+private fun Level(level: State<Float>, modifier: Modifier) {
+    val v by animateFloatAsState(level.value, tween(140), label = "level")
     Canvas(modifier) {
         val n = 41
         val gap = size.width / n

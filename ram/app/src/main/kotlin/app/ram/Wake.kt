@@ -61,6 +61,8 @@ class Mic(private val muted: () -> Boolean) {
         try {
             rec.startRecording()
             if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw MicBusy()
+            var zeros = 0
+            var silenced = false
             var dead = 0
             while (true) {
                 coroutineContext.ensureActive()
@@ -68,11 +70,13 @@ class Mic(private val muted: () -> Boolean) {
                 val got = rec.read(frame, 0, frame.size)
                 if (got <= 0) throw MicBusy()
                 // During a call, or when Android has taken the microphone away, reads succeed but hold only zeros.
-                val silenced = if (Build.VERSION.SDK_INT >= 29) rec.activeRecordingConfiguration?.isClientSilenced == true else frame.all { it.toInt() == 0 }
+                // So do some phones in a silent room. Asking Android which it is costs battery: only for zeros, once a second.
+                zeros = if ((0 until got).all { frame[it].toInt() == 0 }) zeros + 1 else 0
+                if (zeros == 0) silenced = false
+                else if (zeros % (1000 / Cutter.FRAME_MS) == 1) silenced = Build.VERSION.SDK_INT < 29 || rec.activeRecordingConfiguration?.isClientSilenced == true
                 dead = if (silenced) dead + 1 else 0
                 if (dead * Cutter.FRAME_MS > 5_000) throw MicBusy()
-                if (silenced) { cutter.reset(); continue }
-                if (muted()) { cutter.reset(); continue }
+                if (silenced || muted()) { cutter.reset(); continue }
                 val u = cutter.push(frame, got)
                 level(cutter.gate.level.toFloat())
                 if (u != null) { level(0f); each(u)?.let { return@withContext it } }

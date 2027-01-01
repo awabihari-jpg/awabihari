@@ -2,7 +2,9 @@ package app.ram
 
 import android.app.NotificationManager
 import android.content.Intent
-import androidx.test.core.app.ActivityScenario
+import android.media.AudioManager
+import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -43,13 +45,21 @@ class DeviceTest {
         }
     }
 
-    @Test fun keepsListeningAfterTheAppIsLeft() {
-        ActivityScenario.launch(MainActivity::class.java).use { a ->
-            a.onActivity { ctx.ram.prefs.on = true; RamService.start(it) }
-            until(240, "service awake, mood ${Status.mood.value}") { Status.mood.value == Mood.WAITING || Status.mood.value == Mood.DEAF }
-        }
-        Thread.sleep(3000)
+    private fun shell(cmd: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(cmd)).use { it.readBytes().decodeToString() }
+
+    @Test fun keepsListeningWithTheScreenOff() {
+        ctx.ram.prefs.on = true
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) // starts the service by itself
+        until(300, "service did not wake") { Status.mood.value == Mood.WAITING }
+        shell("input keyevent HOME")
+        shell("input keyevent SLEEP")
+        until(30, "screen stayed on") { !ctx.getSystemService(PowerManager::class.java).isInteractive }
+        Thread.sleep(10_000)
+        assertEquals(Mood.WAITING, Status.mood.value)
+        val mine = ctx.getSystemService(AudioManager::class.java).activeRecordingConfigurations
+        assertTrue("$mine", mine.isNotEmpty() && mine.none { it.isClientSilenced })
         assertTrue(ctx.getSystemService(NotificationManager::class.java).activeNotifications.any { it.notification.channelId == RamApp.LISTEN })
+        shell("input keyevent WAKEUP")
         ctx.ram.prefs.on = false
         RamService.stop(ctx)
     }

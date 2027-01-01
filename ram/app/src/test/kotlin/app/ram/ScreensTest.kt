@@ -3,6 +3,7 @@ package app.ram
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -46,7 +47,7 @@ class ScreensTest {
     private fun a(note: String, at: LocalDateTime, r: Repeat? = null, wake: Boolean = false, on: Boolean = true) = Alarm(++id, note, note, at, r, wake, 0, on)
 
     private val full = HomeState(
-        now, Mood.WAITING, 0.6f, "500 petrol mein aur 200 chai mein kharch", "petrol, 500 rupaye kharch. chai, 200 rupaye kharch.", locked = true,
+        now, Mood.WAITING, mutableFloatStateOf(0.6f), "500 petrol mein aur 200 chai mein kharch", "petrol, 500 rupaye kharch. chai, 200 rupaye kharch.", locked = true,
         money = listOf(m(200, true, "chai", Category.FOOD), m(500, true, "petrol", Category.FUEL), m(5000, false, "Ramesh ji", Category.INCOME, who = "Ramesh ji"),
             m(24500, true, "site par cement", Category.SITE, d.minusDays(0)), m(1200, true, "bijli ka bill", Category.BILLS, d), m(125000, false, "plot ka commission", Category.INCOME, d)),
         pending = listOf(Work(++id, "bijli ka bill bharna", "", d.minusDays(1), null), Work(++id, "Suresh ji ko call karna", "", null, null), Work(++id, "site ka naksha banwana", "", d.plusDays(3), null)),

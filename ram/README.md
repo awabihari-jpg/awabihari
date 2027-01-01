@@ -22,6 +22,7 @@ Hindi, Hinglish or English. It writes down money in and out, keeps a list of wor
 4. Only then does the phone's own speech recogniser hear the sentence. On most phones that is Google's, and it uses
    the internet. Without it, Ram falls back to the offline model, which makes more mistakes.
 5. `Brain` turns the sentence into entries. No server, no account; everything is stored on the phone.
+   ONNX Runtime's usage reporting to Microsoft is removed in the manifest.
 
 Measured with `ListeningCheck` on recordings, not on a phone: 94% of 71 calls heard (machine-made Hindi voices), 3 false
 calls in 41 minutes of people reading Hindi before the voice lock, and a lock that accepts its owner 97% of the time and a
@@ -40,6 +41,7 @@ Needs JDK 17+ and the Android SDK (platform 36). The first build downloads about
     gradle :app:assembleRelease                 # APK in app/build/outputs/apk/release
     gradle :core:test :app:testDebugUnitTest    # screens are drawn to app/build/screens
     gradle -PcoreOnly :core:test                # language part only, no Android SDK
+    gradle -Pemulator :app:connectedDebugAndroidTest   # on a running emulator
 
 Sign releases with your own key, and keep it: an update installs over the app only with the same key. Put these in
 `~/.gradle/gradle.properties`, never in the repository:

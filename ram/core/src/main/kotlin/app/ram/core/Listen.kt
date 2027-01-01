@@ -112,7 +112,7 @@ object Features {
 
 /** Runs the two voice models. */
 class VoiceModel(resnet: String, ge2e: ByteArray) : AutoCloseable {
-    private val env = OrtEnvironment.getEnvironment()
+    private val env = OrtEnvironment.getEnvironment().apply { setTelemetry(false) }
     private val one: OrtSession = env.createSession(resnet, OrtSession.SessionOptions().apply { setIntraOpNumThreads(2) })
     private val two: OrtSession = env.createSession(ge2e, OrtSession.SessionOptions().apply { setIntraOpNumThreads(2) })
 
