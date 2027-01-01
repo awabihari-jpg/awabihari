@@ -12,7 +12,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // -Pram.models=<dir> -Pram.recordings=<dir> also runs the listening check on real recordings.
-    listOf("ram.models", "ram.recordings").forEach { k -> providers.gradleProperty(k).orNull?.let { systemProperty(k, it) } }
+    // tools/teach.sh passes ram.teach and ram.voice. -Pram.models=<dir> -Pram.recordings=<dir> also runs the listening check on real recordings.
+    listOf("ram.models", "ram.recordings", "ram.teach", "ram.voice").forEach { k -> providers.gradleProperty(k).orNull?.let { systemProperty(k, it) } }
     maxHeapSize = "3g"
 }

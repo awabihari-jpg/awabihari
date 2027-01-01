@@ -135,13 +135,14 @@ class VoiceModel(resnet: String, ge2e: ByteArray) : AutoCloseable {
 }
 
 /** Everything Ram can do with sound and no internet. */
-class Offline(private val model: Model, private val voices: VoiceModel) : AutoCloseable {
-    private val spotter = Recognizer(model, RATE.toFloat(), JSONArray(WakeWord.GRAMMAR + "[unk]").toString()).apply { setWords(true) }
+class Offline(private val model: Model, private val voices: VoiceModel) {
+    private val names = JSONArray(WakeWord.GRAMMAR + "[unk]").toString()
 
     fun words(u: Utterance): List<WakeWord.Word> {
-        spotter.reset()
-        spotter.acceptWaveForm(u.all, u.n)
-        val r = JSONObject(spotter.finalResult).optJSONArray("result") ?: return emptyList()
+        // A fresh recogniser each time: after reset() Vosk keeps counting time from the very first sound it ever heard.
+        val spotter = Recognizer(model, RATE.toFloat(), names)
+        val heard = try { spotter.setWords(true); spotter.acceptWaveForm(u.all, u.n); spotter.finalResult } finally { spotter.close() }
+        val r = JSONObject(heard).optJSONArray("result") ?: return emptyList()
         return List(r.length()) { i ->
             r.getJSONObject(i).let { WakeWord.Word(it.getString("word"), it.getDouble("start").toFloat(), it.getDouble("end").toFloat(), it.getDouble("conf").toFloat()) }
         }
@@ -154,6 +155,4 @@ class Offline(private val model: Model, private val voices: VoiceModel) : AutoCl
         val r = Recognizer(model, RATE.toFloat())
         try { r.acceptWaveForm(pcm, pcm.size); return JSONObject(r.finalResult).optString("text").trim() } finally { r.close() }
     }
-
-    override fun close() = spotter.close()
 }

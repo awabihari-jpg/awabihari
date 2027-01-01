@@ -4,6 +4,7 @@ import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.vosk.LogLevel
 import org.vosk.LibVosk
@@ -34,7 +35,7 @@ class ListeningCheck {
         fun hush(n: Int) = ShortArray(n) { (rnd.nextGaussian() * 15).toInt().toShort() }
         val all = hush(16000) + clip + hush(16000)
         val cut = Cutter()
-        return (0..all.size - Cutter.FRAME step Cutter.FRAME).mapNotNull { cut.push(all.copyOfRange(it, it + Cutter.FRAME)) }.count { WakeWord.find(o.words(it), WakeWord.SURE) != null }
+        return (0..all.size - Cutter.FRAME step Cutter.FRAME).mapNotNull { cut.push(all.copyOfRange(it, it + Cutter.FRAME)) }.count { u -> WakeWord.find(o.words(u), WakeWord.SURE)?.let { o.caller(u, it) } != null }
     }
 
     @Test fun wakesWhenCalledAndOnlyThen() {
@@ -50,6 +51,46 @@ class ListeningCheck {
             println("TALK %.2f hours, %d false calls, before the voice lock".format(hours, talk.sumOf { it.first }))
             assertTrue(heard > 0.85)
             assertTrue(talk.sumOf { it.first } / hours < 10)
+        }
+    }
+
+    /** One long evening: many sounds through the same objects, as on the phone. A first call that works proves nothing about the second. */
+    @Test fun answersItsOwnerAgainAndAgain() {
+        if (models == null) return
+        LibVosk.setLogLevel(LogLevel.WARNINGS)
+        val made = File("../app/src/androidTest/assets") // machine-made voices
+        voices().use { v ->
+            val o = Offline(Model(File(models, "hi").path), v)
+            val lock = VoiceLock(VoiceLock.read(File(made, "owner.voice").readText()))
+            val cut = Cutter()
+            val who = listOf("stranger", "owner", "stranger", "owner", "owner")
+            val stream = who.map { ShortArray(RATE) + pcm(File(made, "$it.wav")) }.reduce { a, b -> a + b } + ShortArray(RATE)
+            val got = (0..stream.size - Cutter.FRAME step Cutter.FRAME).mapNotNull { cut.push(stream.copyOfRange(it, it + Cutter.FRAME)) }.map { u ->
+                val hit = WakeWord.find(o.words(u), WakeWord.SURE)
+                val score = hit?.let { o.caller(u, it) }?.let(lock::score)
+                val rest = if (hit != null) o.sentence(u.part(hit.to)) else ""
+                println("STREAM hit=$hit score=$score rest=$rest")
+                if (score == null || score < lock.threshold) "stranger" else { assertTrue(Brain.understand(rest, java.time.LocalDateTime.now()).single() is Act.Ask, rest); "owner" }
+            }
+            assertEquals(who, got)
+        }
+    }
+
+    /** Not a check but a tool, run by tools/teach.sh: learns the owner's voice from one recording of "Ram" said several times. */
+    @Test fun learnsFromOneRecording() {
+        val from = System.getProperty("ram.teach")?.let(::File) ?: return
+        LibVosk.setLogLevel(LogLevel.WARNINGS)
+        voices().use { v ->
+            val o = Offline(Model(File(models!!, "hi").path), v)
+            val all = pcm(from) + ShortArray(RATE)
+            val cut = Cutter()
+            val said = (0..all.size - Cutter.FRAME step Cutter.FRAME).mapNotNull { cut.push(all.copyOfRange(it, it + Cutter.FRAME)) }
+            val prints = said.mapNotNull { u -> WakeWord.find(o.words(u), WakeWord.SURE)?.let { o.caller(u, it) } }
+            println("TEACH ${said.size} utterances, ${prints.size} clear calls" + if (prints.size < 3) "" else ", steadiness %.2f".format(VoiceLock.steadiness(prints)))
+            assertTrue(prints.size >= 5, "too few clear calls")
+            // One voice throughout, as the phone demands too.
+            assertTrue(VoiceLock.steadiness(prints) > 0.4f, "the calls do not sound like one person")
+            File(System.getProperty("ram.voice")).apply { parentFile.mkdirs() }.writeText(VoiceLock.write(prints))
         }
     }
 

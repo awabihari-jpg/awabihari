@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import app.ram.core.Brain
 import app.ram.core.Category
+import app.ram.core.VoiceLock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.test.assertEquals
@@ -38,6 +39,17 @@ class DoerTest {
         val p = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS)
         assertEquals(emptyList(), p.providers.orEmpty().map { it.name }.filterNot { it.startsWith("androidx.") })
         assertFalse(android.Manifest.permission.ACCESS_NETWORK_STATE in p.requestedPermissions.orEmpty())
+    }
+
+    @Test fun builtInVoiceIsTakenOnceAndTeachingOnThePhoneWins() {
+        fun voice(x: Float) = List(5) { FloatArray(512) { x } }
+        ctx.ram.prefs.builtIn(VoiceLock.write(voice(1f)))
+        assertEquals(1f, ctx.ram.prefs.prints[4][511])
+        ctx.ram.prefs.prints = voice(2f)
+        ctx.ram.prefs.builtIn(VoiceLock.write(voice(1f)))
+        assertEquals(2f, ctx.ram.prefs.prints[0][0])
+        ctx.ram.prefs.builtIn(VoiceLock.write(voice(3f)))
+        assertEquals(3f, ctx.ram.prefs.prints[0][0])
     }
 
     @Test fun moneyIsWrittenAndAnswered() {

@@ -67,7 +67,7 @@ class Mic(private val muted: () -> Boolean) {
             while (true) {
                 coroutineContext.ensureActive()
                 now()?.let { return@withContext it }
-                val got = rec.read(frame, 0, frame.size)
+                val got = tape?.invoke(frame) ?: rec.read(frame, 0, frame.size)
                 if (got <= 0) throw MicBusy()
                 // During a call, or when Android has taken the microphone away, reads succeed but hold only zeros.
                 // So do some phones in a silent room. Asking Android which it is costs battery: only for zeros, once a second.
@@ -86,6 +86,11 @@ class Mic(private val muted: () -> Boolean) {
             runCatching { rec.stop() }
             rec.release()
         }
+    }
+
+    companion object {
+        /** Device tests put a recording here to speak to Ram. */
+        @Volatile internal var tape: ((ShortArray) -> Int)? = null
     }
 }
 

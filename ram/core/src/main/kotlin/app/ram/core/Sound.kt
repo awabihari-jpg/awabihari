@@ -1,5 +1,7 @@
 package app.ram.core
 
+import java.nio.ByteBuffer
+import java.util.Base64
 import kotlin.math.sqrt
 
 /**
@@ -89,6 +91,12 @@ class VoiceLock(samples: List<FloatArray>, strictness: Float = 0.5f) {
         const val HALF = 256
         private fun dot(a: FloatArray, v: FloatArray, from: Int): Float { var s = 0f; for (i in a.indices) s += a[i] * v[from + i]; return s }
         fun unit(v: FloatArray): FloatArray { val n = sqrt(v.sumOf { (it * it).toDouble() }).toFloat(); return if (n == 0f) v else FloatArray(v.size) { v[it] / n } }
+        fun write(samples: List<FloatArray>) = samples.joinToString(" ") { f ->
+            Base64.getEncoder().encodeToString(ByteBuffer.allocate(f.size * 4).also { it.asFloatBuffer().put(f) }.array())
+        }
+        fun read(s: String): List<FloatArray> = s.split(' ').filter { it.isNotBlank() }.map { t ->
+            ByteBuffer.wrap(Base64.getDecoder().decode(t.trim())).asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
+        }
         /** Weakest match among the owner's own recordings, each against the rest. Low means they were noisy. */
         fun steadiness(samples: List<FloatArray>): Float = samples.indices.minOf { i -> VoiceLock(samples.filterIndexed { j, _ -> j != i }).score(samples[i]) }
         private fun mean(vs: List<FloatArray>) = unit(FloatArray(HALF) { i -> vs.sumOf { it[i].toDouble() }.toFloat() })

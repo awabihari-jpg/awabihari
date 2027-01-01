@@ -43,6 +43,11 @@ Needs JDK 17+ and the Android SDK (platform 36). The first build downloads about
     gradle -PcoreOnly :core:test                # language part only, no Android SDK
     gradle -Pemulator :app:connectedDebugAndroidTest   # on a running emulator
 
+To ship a build that already knows its owner's voice, record "Hey Ram" or "Ram" eight times with a second of silence
+between, and run this before building. Git ignores the result; never publish it or an APK built with it.
+
+    tools/teach.sh recording.m4a <dir with hi/ and voice/resnet34.onnx>
+
 Sign releases with your own key, and keep it: an update installs over the app only with the same key. Put these in
 `~/.gradle/gradle.properties`, never in the repository:
 

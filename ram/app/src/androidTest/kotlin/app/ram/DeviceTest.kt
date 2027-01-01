@@ -8,13 +8,12 @@ import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import app.ram.core.Cutter
-import app.ram.core.Offline
-import app.ram.core.WakeWord
+import app.ram.core.Category
+import app.ram.core.RATE
+import app.ram.core.VoiceLock
+import java.time.LocalDate
 import java.time.LocalDateTime
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,16 +31,39 @@ class DeviceTest {
         throw AssertionError("waited $seconds s: $what")
     }
 
-    @Test fun hearsItsNameOffline() = runBlocking {
-        val (model, voices) = Models.get(ctx)
-        val b = inst.context.assets.open("hey_ram.wav").use { it.readBytes() }
-        val pcm = ShortArray((b.size - 44) / 2) { ((b[45 + it * 2].toInt() shl 8) or (b[44 + it * 2].toInt() and 255)).toShort() } + ShortArray(16000)
-        Offline(model, voices).use { o ->
-            val cut = Cutter()
-            val u = (0..pcm.size - Cutter.FRAME step Cutter.FRAME).firstNotNullOf { cut.push(pcm.copyOfRange(it, it + Cutter.FRAME)) }
-            val hit = WakeWord.find(o.words(u), WakeWord.SURE)
-            assertNotNull(hit)
-            assertEquals(512, o.caller(u, hit!!)!!.size)
+    private fun pcm(name: String) = inst.context.assets.open(name).use { it.readBytes() }.let { b ->
+        ShortArray((b.size - 44) / 2) { ((b[45 + it * 2].toInt() shl 8) or (b[44 + it * 2].toInt() and 255)).toShort() }
+    }
+
+    /** The whole way: taught voice, name, lock, sentence, ledger, answer. Another voice in between gets nothing. */
+    @Test fun answersItsOwnerAndNobodyElse() {
+        val voice = inst.context.assets.open("owner.voice").use { it.readBytes().decodeToString() }
+        ctx.ram.prefs.prints = VoiceLock.read(voice)
+        val spent = ctx.ram.book.add(Money(0, 50_000, true, "petrol", "petrol", null, Category.FUEL, LocalDate.now()))
+        val quiet = ShortArray(RATE)
+        var at = 0
+        var speech = quiet
+        fun say(name: String) { at = 0; speech = quiet + pcm(name) + quiet }
+        Mic.tape = { f -> Thread.sleep(20); val n = f.size; if (at + n <= speech.size) { speech.copyInto(f, 0, at, at + n); at += n } else f.fill(1); n }
+        try {
+            ctx.ram.prefs.on = true
+            ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            until(300, "service did not wake") { Status.mood.value == Mood.WAITING }
+            Status.lastCall = null
+            say("stranger.wav")
+            until(600, "stranger was not judged") { Status.lastCall != null }
+            assertEquals("", Status.ramSaid.value)
+            repeat(2) {
+                Status.ramSaid.value = ""
+                say("owner.wav")
+                until(600, "owner got no answer, ${Status.lastCall}") { "500" in Status.ramSaid.value }
+                until(60, "not waiting again") { Status.mood.value == Mood.WAITING }
+            }
+        } finally {
+            Mic.tape = null
+            ctx.ram.book.remove(Book.Table.MONEY, spent)
+            ctx.ram.prefs.on = false
+            RamService.stop(ctx)
         }
     }
 

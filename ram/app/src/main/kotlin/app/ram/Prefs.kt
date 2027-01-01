@@ -1,9 +1,7 @@
 package app.ram
 
 import android.content.Context
-import android.util.Base64
 import app.ram.core.VoiceLock
-import java.nio.ByteBuffer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -25,16 +23,14 @@ class Prefs(ctx: Context) {
     var strictness: Float get() = p.getFloat("strictness", 0.5f); set(v) = put { putFloat("strictness", v) }
 
     var prints: List<FloatArray>
-        get() = secret.getString("prints", "")!!.split(' ').filter { it.isNotEmpty() }.map { s ->
-            val b = ByteBuffer.wrap(Base64.decode(s, Base64.NO_WRAP)).asFloatBuffer()
-            FloatArray(b.remaining()).also(b::get)
-        }
-        set(v) {
-            secret.edit().putString("prints", v.joinToString(" ") { f ->
-                Base64.encodeToString(ByteBuffer.allocate(f.size * 4).also { it.asFloatBuffer().put(f) }.array(), Base64.NO_WRAP)
-            }).apply()
-            changes.update { it + 1 }
-        }
+        get() = VoiceLock.read(secret.getString("prints", "")!!)
+        set(v) { secret.edit().putString("prints", VoiceLock.write(v)).apply(); changes.update { it + 1 } }
+
+    /** Takes over a voice taught from a recording (tools/teach.sh), once: teaching again on the phone must outlive updates of the same build. */
+    fun builtIn(voice: String) {
+        val id = voice.hashCode()
+        if (secret.getInt("built_in", 0) != id) secret.edit().putString("prints", voice.trim()).putInt("built_in", id).apply()
+    }
 
     fun lock(): VoiceLock? = prints.takeIf { it.size >= 3 }?.let { VoiceLock(it, strictness) }
 }

@@ -13,6 +13,8 @@ class RamApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Only a build made for one person carries a voice; the file is never in the repository.
+        runCatching { assets.open("owner/voice").use { it.readBytes().decodeToString() } }.getOrNull()?.let(prefs::builtIn)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(LISTEN, "Ram sun raha hai", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         // RingService makes the sound itself, as an alarm, so the channel stays silent.

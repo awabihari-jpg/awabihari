@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity(), HomeActions, SetupActions {
             try {
                 val (model, voices) = Models.get(this@MainActivity)
                 val got = ArrayList<FloatArray>()
-                Offline(model, voices).use { offline ->
+                Offline(model, voices).let { offline ->
                     setup = setup.copy(hint = "Normal awaaz mein, phone thoda door rakhkar.")
                     Mic { ram.mouth.talking }.until({}) { u ->
                         val v = WakeWord.find(offline.words(u), WakeWord.SURE)?.let { offline.caller(u, it) }

@@ -72,7 +72,7 @@ class RamService : Service() {
         Status.mood.value = Mood.WAKING
         val (model, voices) = Models.get(this)
         val ears = Ears(this, ram.prefs)
-        Offline(model, voices).use { offline ->
+        Offline(model, voices).let { offline ->
             while (scope.isActive) {
                 try {
                     val call = waitForName(offline)
