@@ -45,7 +45,12 @@ class RamService : Service() {
     /** Tries in a row without the microphone. */
     private var waits = 0
 
+    private var alive = true
+
     override fun onBind(i: Intent?): IBinder? = null
+
+    /** The listening loop ends a moment after the service does. Its last word must not be "awake", or nothing would ever wake him again. */
+    private fun show(m: Mood, level: Float? = null) = synchronized(Status) { if (alive) { Status.mood.value = m; if (level != null) Status.level.value = level } }
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         if (i?.action == OFF) { ram.prefs.on = false; stopSelf(); return START_NOT_STICKY }
@@ -69,7 +74,7 @@ class RamService : Service() {
     }
 
     private suspend fun live() {
-        Status.mood.value = Mood.WAKING
+        show(Mood.WAKING)
         val (model, voices) = Models.get(this)
         val ears = Ears(this, ram.prefs)
         Offline(model, voices).let { offline ->
@@ -79,7 +84,7 @@ class RamService : Service() {
                     converse(call, offline, ears)
                 } catch (e: MicBusy) {
                     // A phone call or another recorder has the microphone. Try again, less and less often.
-                    Status.mood.value = Mood.DEAF
+                    show(Mood.DEAF)
                     val inCall = getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
                     if (!inCall && ++waits == 12) nudge(this, "Ram ko mic nahi mil raha. Ek baar tap karein.")
                     delay(5000)
@@ -94,7 +99,7 @@ class RamService : Service() {
     private suspend fun waitForName(offline: Offline): Call {
         val lock = ram.prefs.lock()
         val mic = Mic { ram.mouth.talking || RingService.toneOn }
-        return mic.until({ Status.level.value = it; waits = 0; Status.mood.value = Mood.WAITING }, { if (callNow) Call(null, null).also { callNow = false } else null }) { u ->
+        return mic.until({ show(Mood.WAITING, it); waits = 0 }, { if (callNow) Call(null, null).also { callNow = false } else null }) { u ->
             val words = offline.words(u)
             // While an alarm rings, a plain "band karo" is enough, from anyone in the room.
             if (RingService.ringing.value != null && words.zipWithNext().any { (a, b) -> a.text == "बंद" && b.text == "करो" }) return@until Call(null, "बंद करो")
@@ -135,7 +140,7 @@ class RamService : Service() {
     }
 
     private suspend fun listen(offline: Offline, ears: Ears): String? {
-        Status.mood.value = Mood.LISTENING
+        show(Mood.LISTENING)
         Status.youSaid.value = ""
         Status.ramSaid.value = ""
         return when (val h = ears.listen { Status.youSaid.value = Hindi.latin(it) }) {
@@ -144,7 +149,7 @@ class RamService : Service() {
             is Heard.Failed -> {
                 Log.w(TAG, "phone recogniser failed: ${h.code}; listening offline")
                 talk(OFFLINE)
-                Status.mood.value = Mood.LISTENING
+                show(Mood.LISTENING)
                 withTimeoutOrNull(12_000) {
                     Mic { ram.mouth.talking || RingService.toneOn }.until({ Status.level.value = it }) { u -> offline.sentence(u.all).ifBlank { null } }
                 }
@@ -153,20 +158,19 @@ class RamService : Service() {
     }
 
     private suspend fun answer(text: String?, acts: List<Act>) {
-        Status.mood.value = Mood.THINKING
+        show(Mood.THINKING)
         Status.youSaid.value = Hindi.latin(text.orEmpty())
         val reply = ram.doer.run(acts)
         Status.ramSaid.value = Hindi.latin(reply)
         talk(reply)
     }
 
-    private suspend fun talk(s: String) { Status.mood.value = Mood.TALKING; ram.mouth.say(s) }
+    private suspend fun talk(s: String) { show(Mood.TALKING); ram.mouth.say(s) }
 
     override fun onDestroy() {
         scope.cancel()
         wake?.let { if (it.isHeld) it.release() }
-        Status.mood.value = Mood.ASLEEP
-        Status.level.value = 0f
+        synchronized(Status) { alive = false; Status.mood.value = Mood.ASLEEP; Status.level.value = 0f }
         super.onDestroy()
     }
 

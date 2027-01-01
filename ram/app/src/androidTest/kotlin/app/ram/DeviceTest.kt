@@ -84,6 +84,9 @@ class DeviceTest {
         shell("input keyevent WAKEUP")
         ctx.ram.prefs.on = false
         RamService.stop(ctx)
+        until(20, "service did not stop") { Status.mood.value == Mood.ASLEEP }
+        Thread.sleep(3000)
+        assertEquals(Mood.ASLEEP, Status.mood.value)
     }
 
     @Test fun alarmRingsAndStops() {
