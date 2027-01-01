@@ -48,7 +48,7 @@ class RingService : Service() {
             else -> {
                 val a = ram.book.alarm(i?.getLongExtra("id", -1) ?: -1)
                 // startForegroundService() must always be answered, even if the alarm was deleted a moment ago.
-                show(a ?: ringing.value)
+                show(ringing.value ?: a)
                 if (a != null) { if (ringing.value == null) ring(a) else queue.addLast(a) }
                 if (ringing.value == null) finish()
             }

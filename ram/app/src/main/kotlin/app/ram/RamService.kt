@@ -184,11 +184,15 @@ class RamService : Service() {
         private const val CALL = "call"
         private const val OFFLINE = "इंटरनेट नहीं है। धीरे से बोलिए।"
 
-        fun start(ctx: Context, call: Boolean = false) = ctx.startForegroundService(Intent(ctx, RamService::class.java).setAction(if (call) CALL else null))
+        fun start(ctx: Context, call: Boolean = false) {
+            // Without the permission the service could not go to the foreground, and Android closes an app that breaks that promise.
+            if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+            ctx.startForegroundService(Intent(ctx, RamService::class.java).setAction(if (call) CALL else null))
+        }
         fun stop(ctx: Context) = ctx.stopService(Intent(ctx, RamService::class.java))
 
         fun nudge(ctx: Context, text: String) = ctx.getSystemService(NotificationManager::class.java).notify(NUDGE_ID,
             Notification.Builder(ctx, RamApp.NUDGE).setSmallIcon(R.drawable.ic_ram).setContentTitle("Ram").setContentText(text).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java).putExtra("wake", true), PendingIntent.FLAG_IMMUTABLE)).build())
+                .setContentIntent(PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build())
     }
 }

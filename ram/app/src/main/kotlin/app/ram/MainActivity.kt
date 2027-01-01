@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity(), HomeActions, SetupActions {
         super.onResume()
         refresh()
         // Every visit to the app is a chance to get the microphone back after Android or a battery saver took it.
-        if (ram.prefs.on && micAllowed() && enrolling == null && Status.mood.value == Mood.ASLEEP) RamService.start(this)
+        if (ram.prefs.on && micAllowed() && enrolling == null && Status.mood.value.let { it == Mood.ASLEEP || it == Mood.DEAF }) RamService.start(this)
         Alarms.armAll(this)
     }
 
@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity(), HomeActions, SetupActions {
     }
 
     // ---- home ----
-    override fun talk() = RamService.start(this, call = true).let { }
+    override fun talk() = RamService.start(this, call = true)
     override fun wake() { if (!micAllowed()) { settings(); return }; ram.prefs.on = true; RamService.start(this) }
     override fun sleep() { ram.prefs.on = false; RamService.stop(this) }
     override fun settings() { inSetup = true }
